@@ -11,7 +11,7 @@ const KEY = process.env.AUTH_KEY || '';
 const MAX_SEC = 900;
 const MAX_JOBS = 2;
 const HOSTS = [
-  '.cdninstagram.com', '.fbcdn.net', '.facebook.com', '.twimg.com',
+  '.cdninstagram.com', '.fbcdn.net', '.twimg.com',
   '.tiktokcdn.com', '.tiktokcdn-us.com', '.tiktokv.com', '.tiktokv.us', '.byteoversea.com', '.ibytedtos.com',
   'nomira-media-fetch.onrender.com'
 ];
@@ -34,8 +34,9 @@ function send(res, code, obj) {
 const server = http.createServer((req, res) => {
   if (req.method === 'GET') return send(res, 200, { ok: true });
   if (req.method !== 'POST' || req.url !== '/audio') return send(res, 404, { error: 'not_found' });
-  const auth = req.headers['authorization'] || '';
-  if (!KEY || auth !== 'Api-Key ' + KEY) return send(res, 401, { error: 'auth' });
+  const auth = Buffer.from(String(req.headers['authorization'] || ''));
+  const want = Buffer.from('Api-Key ' + KEY);
+  if (!KEY || auth.length !== want.length || !crypto.timingSafeEqual(auth, want)) return send(res, 401, { error: 'auth' });
   let body = '';
   req.on('data', c => { body += c; if (body.length > 20000) req.destroy(); });
   req.on('end', () => {
